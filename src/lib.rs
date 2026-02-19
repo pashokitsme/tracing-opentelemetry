@@ -122,6 +122,9 @@ mod span_ext;
 
 mod stack;
 
+#[cfg(all(target_arch = "wasm32", target_os = "emscripten"))]
+mod em_instant;
+
 use std::time::SystemTime;
 
 pub use layer::{layer, FilteredOpenTelemetryLayer, OpenTelemetryLayer};
@@ -205,8 +208,28 @@ pub(crate) mod time {
         SystemTime::now()
     }
 
-    #[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
-    pub(crate) fn now() -> SystemTime {
+    #[doc(hidden)]
+    #[cfg(all(
+        target_arch = "wasm32",
+        not(target_os = "emscripten"),
+        not(target_os = "wasi")
+    ))]
+    pub fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(js_sys::Date::now() as u64)
+    }
+
+    #[doc(hidden)]
+    #[cfg(all(
+        target_arch = "wasm32",
+        target_os = "emscripten",
+        not(target_os = "wasi")
+    ))]
+    pub fn now() -> SystemTime {
+        extern "C" {
+            fn emscripten_get_now() -> f64;
+        }
+
+        SystemTime::UNIX_EPOCH
+            + std::time::Duration::from_millis(unsafe { emscripten_get_now() as u64 })
     }
 }

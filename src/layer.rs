@@ -21,8 +21,20 @@ use tracing_subscriber::layer::Context;
 use tracing_subscriber::layer::Filter;
 use tracing_subscriber::registry::{ExtensionsMut, LookupSpan};
 use tracing_subscriber::Layer;
-#[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
+
+#[cfg(all(
+    target_arch = "wasm32",
+    not(target_os = "wasi"),
+    not(target_os = "emscripten")
+))]
 use web_time::Instant;
+
+#[cfg(all(
+    target_arch = "wasm32",
+    not(target_os = "wasi"),
+    target_os = "emscripten"
+))]
+use crate::em_instant::Instant;
 
 mod filtered;
 
